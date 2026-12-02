@@ -7,7 +7,7 @@ const exists=f=>fs.existsSync(path.join(root,f));
 const fail=(n,m)=>errors.push('P'+n+': '+m);
 const warn=(n,m)=>warnings.push('P'+n+': '+m);
 const pass=(n,m)=>console.log('PASS P'+n+': '+m);
-function target(h){const x=h.split('#')[0].split('?')[0];if(!x||/^(https?:|\/\/|mailto:|tel:|javascript:|data:)/i.test(x))return null;if(x==='/')return 'index.html';if(x.startsWith('/')){const p=x.slice(1);return /\.(html|pdf|png|jpg|jpeg|webp|avif|svg|js|css|txt|xml)$/i.test(p)?p:p+'.html';}return x;}
+function target(h){const x=h.split('#')[0].split('?')[0];if(!x||/^(https?:|\/\/|mailto:|tel:|javascript:|data:)/i.test(x))return null;if(x==='/')return 'index.html';if(x.startsWith('/')){const p=x.slice(1);return /\.(html|pdf|png|jpg|jpeg|webp|avif|svg|js|css|txt|xml|woff2)$/i.test(p)?p:p+'.html';}return x;}
 const titles=new Map(), cans=new Map();
 for(const f of htmlFiles){const h=read(f),t=h.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim()||'',d=h.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim()||'',c=h.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1]?.trim()||'',n=(h.match(/<h1(?:\s|>)/gi)||[]).length;if(!t)fail(2,f+' missing title');else titles.set(t,[...(titles.get(t)||[]),f]);if(!d)fail(2,f+' missing description');if(!c)fail(1,f+' missing canonical');else cans.set(c,[...(cans.get(c)||[]),f]);if(n!==1)fail(2,f+' H1 count is '+n);for(const m of h.matchAll(/<(?:a|link|script|img|iframe)[^>]+(?:href|src)=["']([^"']+)["']/gi)){const q=target(m[1]);if(q&&!exists(q))fail(10,f+' missing local target '+m[1]);}for(const m of h.matchAll(/<img\b([^>]*)>/gi)){if(!/\balt=["'][^"']*["']/i.test(m[1]))fail(9,f+' image without alt');}for(const m of h.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{JSON.parse(m[1])}catch{fail(2,f+' invalid JSON-LD')}}}
 for(const [k,v] of titles)if(v.length>1)fail(2,'duplicate title '+v.join(', '));
@@ -37,7 +37,7 @@ if(/Privacy Policy/.test(read('index.html'))&&/Terms/.test(read('index.html'))&&
 pass(19,'static QA script is repository controlled');
 const navRequired=['/','/about-us','/projects','/plant-chemical-guide','/services','/products','/gallery','/reviews','/plant-care-guide','/technical-documents','/locations','/engineering-tools','/technical-resources','/contact'];
 const sharedNav=read('site.js');
-for(const f of htmlFiles){const h=read(f);if(!/src=["']\/?site\.js["']/i.test(h))fail(21,f+' missing shared site.js navigation normalizer');if(!/<nav[^>]+id=["']navMenu["']/i.test(h))fail(21,f+' missing shared nav container');}
+for(const f of htmlFiles){const h=read(f);if(!/src=["']\/?site\.js(?:\?[^"']*)?["']/i.test(h))fail(21,f+' missing shared site.js navigation normalizer');if(!/<nav[^>]+id=["']navMenu["']/i.test(h))fail(21,f+' missing shared nav container');}
 for(const href of navRequired)if(!sharedNav.includes('href="'+href+'"'))fail(21,'shared site.js navigation missing '+href);
 if(!errors.some(e=>e.startsWith('P21:')))pass(21,'all public HTML pages use the shared navigation and site.js contains every required destination');
 if(exists('scripts/site-runtime-audit.mjs')&&exists('.github/workflows/site-runtime-audit.yml')&&exists('scripts/structured-data-audit.mjs'))pass(20,'browser/runtime QA and structured-data validation are wired into CI');else fail(20,'runtime/structured-data QA missing');

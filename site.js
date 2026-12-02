@@ -1,15 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
   const menuToggle = document.getElementById('menuToggle');
   const navMenu = document.getElementById('navMenu');
-  // Site-wide header normalization: one ribbon and clear Products vs Services separation.
-  const canonicalRibbon = "<div class=\"top-bar\">\n <div class=\"wrap\">\n  <div class=\"badge-iso\">\n   <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-9 8z\"/></svg>\n   ISO 9001:2015 Certified Company <span>Cert No: 305025122364Q (QRO QMS)</span>\n  </div>\n  <div>Quality is our priority &bull; Pure Water | Sustainable Tomorrow</div>\n </div>\n</div>";
-  const existingRibbon = document.querySelector('.top-bar');
-  if (existingRibbon) existingRibbon.outerHTML = canonicalRibbon;
-  else {
-    const header = document.querySelector('.site-header');
-    if (header) header.insertAdjacentHTML('beforebegin', canonicalRibbon);
-    else if (document.body) document.body.insertAdjacentHTML('afterbegin', canonicalRibbon);
-  }
+  // The shared utility bar and header are rendered in the HTML of every page
+  // (see scripts/apply-layout.mjs), so no runtime header normalization is needed.
   // Site-wide navigation: keep the server-rendered menu intact so it works
   // even before JavaScript loads or when JavaScript is unavailable.
   const navList = document.querySelector('#navMenu > ul');
@@ -38,14 +31,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Keep the Products control visibly active when one of its child pages is open.
     productsDropdown = document.getElementById('productsDropdown');
-    if (productsDropdown) {
-      const hasCurrentProduct = productsDropdown.querySelector('a[aria-current="page"]');
-      const label = productsDropdown.querySelector('.dd-label');
+    document.querySelectorAll('#navMenu .dd').forEach((group) => {
+      const label = group.querySelector('.dd-label');
       if (label) {
-        label.classList.toggle('is-current', Boolean(hasCurrentProduct));
+        label.classList.toggle('is-current', Boolean(group.querySelector('a[aria-current="page"]')));
         label.setAttribute('aria-expanded', 'false');
       }
-    }
+    });
   }
 
   // Mobile Hamburger Menu Toggle
@@ -58,7 +50,6 @@ document.addEventListener('DOMContentLoaded', () => {
       document.body.classList.remove('menu-open');
       menuToggle.setAttribute('aria-expanded', 'false');
       menuToggle.setAttribute('aria-label', 'Open navigation');
-      menuToggle.textContent = '☰';
       if (restoreFocus) menuToggle.focus();
     };
     const openMenu = () => {
@@ -66,7 +57,6 @@ document.addEventListener('DOMContentLoaded', () => {
       document.body.classList.add('menu-open');
       menuToggle.setAttribute('aria-expanded', 'true');
       menuToggle.setAttribute('aria-label', 'Close navigation');
-      menuToggle.textContent = '✕';
       const firstNavItem = navMenu.querySelector(focusableSelector);
       if (firstNavItem) firstNavItem.focus();
     };
@@ -100,7 +90,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   // Dropdown Logic (Click for mobile / fallback for desktop)
-  [productsDropdown, document.getElementById('resourcesDropdown')].filter(Boolean).forEach((dropdown) => {
+  const allDropdowns = [...document.querySelectorAll('.nav-menu .dd')];
+  allDropdowns.forEach((dropdown) => {
     const ddLabel = dropdown.querySelector('.dd-label');
     if (!ddLabel) return;
     ddLabel.setAttribute('aria-expanded', 'false');
@@ -109,8 +100,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (submenu) ddLabel.setAttribute('aria-controls', submenu.id);
     ddLabel.addEventListener('click', (e) => {
       e.stopPropagation();
+      // Only one menu open at a time.
+      allDropdowns.forEach((other) => {
+        if (other === dropdown) return;
+        other.classList.remove('active');
+        other.querySelector('.dd-label')?.setAttribute('aria-expanded', 'false');
+      });
       const open = dropdown.classList.toggle('active');
       ddLabel.setAttribute('aria-expanded', String(open));
+    });
+    dropdown.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !dropdown.classList.contains('active')) return;
+      dropdown.classList.remove('active');
+      ddLabel.setAttribute('aria-expanded', 'false');
+      ddLabel.focus();
     });
     document.addEventListener('click', (e) => {
       if (!dropdown.contains(e.target)) {
@@ -428,23 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const currentPath = normalizePath(window.location.href);
 
-  // Keep new technical resources discoverable from every page without crowding the main navigation.
-  document.querySelectorAll('footer .f-grid > div:nth-child(2) ul').forEach((list) => {
-    const resources = [
-      ['/projects', 'Projects & Case Studies'],
-      ['/plant-chemical-guide', 'Plant Chemical Guide'],
-    ];
-    resources.forEach(([href, label]) => {
-      if (!list.querySelector(`a[href="${href}"]`)) {
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.href = href;
-        a.textContent = label;
-        li.append(a);
-        list.append(li);
-      }
-    });
-  });
+  // Footer quick links are rendered statically by the shared layout.
 
   // Keep the active navigation state accurate on every page.
   document.querySelectorAll('.nav-menu a[href]').forEach((link) => {
