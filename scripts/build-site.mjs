@@ -161,7 +161,7 @@ const productSchema=productSchemaFor(file); if(productSchema && !/"@type":"Produ
 if(path.basename(file)==='index.html' && !/WebSite/.test(html)) html=html.replace('</head>','<script type="application/ld+json">'+JSON.stringify({"@context":"https://schema.org","@type":"WebSite","name":"Aqua Chem Labs","url":"https://aquachemlabs.com/"})+'</script></head>');
 // Add PWA metadata at build time so every published route gets it consistently.
 if(path.basename(file)!=='offline.html'){
-  if(!/rel=["']manifest["']/.test(html)) html=html.replace('</head>','<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0B2F7A"></head>');
+  if(!/rel=["']manifest["']/.test(html)) html=html.replace('</head>','<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0A2540"></head>');
   if(!/pwa-register\.js/.test(html)) html=html.replace('</body>','<script src="/pwa-register.js" defer></script></body>');
 }
 // Mark existing in-content contact actions for conversion-event reporting (no form values are collected).

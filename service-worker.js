@@ -1,9 +1,10 @@
 /* Conservative PWA caching: never cache HTML pages or third-party requests. */
-const CACHE_VERSION = 'acl-static-v1';
+const CACHE_VERSION = 'acl-static-v2';
 const APP_SHELL = [
   '/offline.html',
   '/styles.css',
   '/site.js',
+  '/theme.css',
   '/logo.png',
   '/pwa-192.png',
   '/pwa-512.png'
