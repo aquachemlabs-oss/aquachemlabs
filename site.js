@@ -127,35 +127,39 @@ document.addEventListener('DOMContentLoaded', () => {
   const yr = document.getElementById('yr');
   if (yr) yr.textContent = new Date().getFullYear();
 
-  // Submit quote enquiries to Netlify Forms; email notifications route them to ACL.
+  // Submit technical enquiries to Netlify Forms (multipart, so attachments are included);
+  // Netlify email notifications route them to ACL. GTM events report success or failure.
   const quoteForm = document.getElementById('qf');
   if (quoteForm) {
     const formStatus = quoteForm.querySelector('[data-form-status]');
     const submitButton = quoteForm.querySelector('button[type="submit"]');
+    const track = (event, extra) => { window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event, form_name: 'quote-request', page_path: location.pathname }, extra || {})); };
+    const setStatus = (cls, html) => { if (formStatus) { formStatus.className = 'note form-status ' + cls; formStatus.innerHTML = html; } };
     quoteForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!quoteForm.reportValidity()) return;
-      const analysisInput = quoteForm.querySelector('input[type="file"]');
-      if (analysisInput && analysisInput.files && analysisInput.files.length) { quoteForm.submit(); return; }
+      let total = 0;
+      for (const input of quoteForm.querySelectorAll('input[type="file"]')) {
+        const file = input.files && input.files[0];
+        if (!file) continue;
+        total += file.size;
+        const max = Number(input.dataset.maxMb || 4) * 1024 * 1024;
+        if (file.size > max) { setStatus('is-error', 'The file “' + file.name.replace(/[<>&"]/g, '') + '” is larger than ' + (input.dataset.maxMb || 4) + ' MB. Please compress it or email it to <a href="mailto:info@aquachemlabs.com">info@aquachemlabs.com</a>.'); input.focus(); return; }
+      }
+      if (total > 7.5 * 1024 * 1024) { setStatus('is-error', 'Attachments exceed 8 MB in total. Please send larger files by email.'); return; }
       submitButton.disabled = true;
-      if (formStatus) { formStatus.className = 'note form-status'; formStatus.textContent = 'Sending your quote request…'; }
+      setStatus('', 'Sending your enquiry…');
       try {
-        const response = await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams(new FormData(quoteForm)).toString(),
-        });
+        const response = await fetch('/', { method: 'POST', body: new FormData(quoteForm) });
         if (!response.ok) throw new Error('Submission failed');
+        const product = (quoteForm.querySelector('[name="product_interest"]') || {}).value || '';
         quoteForm.reset();
-        if (formStatus) {
-          formStatus.className = 'note form-status is-ok';
-          formStatus.textContent = 'Thank you. Your quote request has been received by our technical team.';
-        }
+        setStatus('is-ok', 'Thank you. Your technical enquiry has been received — our engineering team will contact you shortly. For urgent requirements call <a href="tel:+917974999929">+91 79749 99929</a>.');
+        track('quote_form_submit_success', { product_interest: product.slice(0, 80) });
+        track('generate_lead', { lead_source: 'quote-request' });
       } catch {
-        if (formStatus) {
-          formStatus.className = 'note form-status is-error';
-          formStatus.innerHTML = 'The form could not connect. Please <a href="mailto:info@aquachemlabs.com?subject=Quote%20request">email info@aquachemlabs.com directly</a>.';
-        }
+        setStatus('is-error', 'The form could not be sent. Please try again, <a href="https://wa.me/917974999929" target="_blank" rel="noopener">WhatsApp us</a> or <a href="mailto:info@aquachemlabs.com?subject=Technical%20enquiry">email info@aquachemlabs.com</a>.');
+        track('quote_form_submit_error');
       } finally {
         submitButton.disabled = false;
       }
