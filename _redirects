@@ -186,3 +186,6 @@ https://www.aquachemlabs.com/* https://aquachemlabs.com/:splat 301!
 /engineering-article-ro-troubleshooting /engineering-article-ro-troubleshooting.html 200
 /engineering-article-cooling-cycles /engineering-article-cooling-cycles.html 200
 /engineering-article-boiler-blowdown /engineering-article-boiler-blowdown.html 200
+
+# Browsers request /favicon.ico when a page has no icon link; serve the generated PNG icon.
+/favicon.ico /favicon-48.png 200

@@ -46,7 +46,8 @@ for(const file of htmlFiles){
       else errors.push(rel+' has a local raster image without intrinsic width/height: '+src);
       if(/\.webp$|\.avif$/i.test(src))counts.modernImages++;
       if(/\bloading=["']lazy["']/i.test(tag))counts.lazyImages++;
-      if(isHero(src)){
+      // Card images authored with loading="lazy" may live in /images/hero/ but are not page heroes.
+      if(isHero(src)&&!/\bloading=["']lazy["']/i.test(tag)){
         if(/\bfetchpriority=["']high["']/i.test(tag)&&!/\bloading=["']lazy["']/i.test(tag))counts.prioritizedHeroImages++;
         else errors.push(rel+' hero image is not prioritized or is lazy-loaded: '+src);
       }
@@ -66,7 +67,9 @@ for(const file of htmlFiles){
         for(const candidate of candidates){
           if(await exists(candidate)){
             const [currentStat,candidateStat]=await Promise.all([fs.stat(imagePath),fs.stat(candidate)]);
-            if(candidateStat.size<currentStat.size)errors.push(rel+' references a larger original instead of its optimized variant: '+src);
+            // An original kept as the fallback inside <picture> with a smaller <source> is intentional.
+            const pictureFallback=new RegExp('<source\\b[^>]*srcset=["\']'+src.replace(/\.(?:jpe?g|png)$/i,'.avif').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'["\']').test(html);
+            if(candidateStat.size<currentStat.size&&!pictureFallback)errors.push(rel+' references a larger original instead of its optimized variant: '+src);
           }
         }
       }

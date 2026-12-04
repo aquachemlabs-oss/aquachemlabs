@@ -38,7 +38,7 @@ let missingRegister = 0;
 for (const file of htmlFiles) {
   const html = await fs.readFile(file, 'utf8');
   if (!html.includes('/manifest.webmanifest')) missingHead++;
-  if (!html.includes('/pwa-register.js')) missingRegister++;
+  if (!/\/(?:assets\/v\/)?pwa-register(?:\.[0-9a-f]+)?\.js/.test(html)) missingRegister++;
 }
 check('Manifest linked on all published HTML pages', missingHead === 0, missingHead ? missingHead + ' page(s) missing' : htmlFiles.length + ' pages checked');
 check('Service-worker registration linked on all published HTML pages', missingRegister === 0, missingRegister ? missingRegister + ' page(s) missing' : htmlFiles.length + ' pages checked');
