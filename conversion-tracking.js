@@ -12,9 +12,15 @@
       });
       if (matchingOption) productField.value = matchingOption.value;
       var requirement = form.querySelector('[name="requirement"]');
-      if (requirement && !requirement.value.trim()) {
+      if (requirement && !requirement.value.trim() && !/^other /i.test(product)) {
         requirement.value = 'I need a quote for ' + product + '. Please advise on suitability, specifications and pricing.';
       }
+    }
+    var industry = params.get('industry');
+    var appField = form.querySelector('[name="application"]');
+    if (industry && appField) {
+      var appOption = Array.prototype.find.call(appField.options, function (option) { return option.text.trim().toLowerCase() === industry.trim().toLowerCase(); });
+      if (appOption) appField.value = appOption.value;
     }
     var sourceField = form.querySelector('[name="source_page"]');
     if (sourceField) {

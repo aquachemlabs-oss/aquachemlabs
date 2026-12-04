@@ -6,10 +6,11 @@
 // Usage: node scripts/apply-layout.mjs   (safe to re-run; it is idempotent)
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { ENQUIRY_FORM } from './enquiry-form.mjs';
 
 const root = process.cwd();
 const SKIP = new Set(['offline.html', 'review-admin.html']);
-const ASSET_VERSION = '20261202';
+const ASSET_VERSION = '20261204';
 
 const PHONE = '+917974999929';
 const WA = 'https://wa.me/917974999929?text=' + encodeURIComponent('Hello Aqua Chem Labs, I need help with an industrial water-treatment requirement.');
@@ -28,41 +29,51 @@ const icon = {
   youtube: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z"/></svg>'
 };
 
-// Navigation groups. Every destination already exists on the site.
+// Navigation: HOME | ABOUT US | PRODUCTS | SERVICES | PROJECTS | TECHNICAL RESOURCES | REVIEWS | CONTACT.
+// Dropdown items: [href, label, description?]. An item with href null renders as a group heading.
+// Products = catalogue (chemicals, equipment, spares). Services = engineered plant manufacturing
+// plus water-treatment services. Keep the two separate.
 const NAV = [
-  { label: 'Company', id: 'companyDropdown', items: [
-    ['/about-us', 'About Us', 'ISO 9001:2015 certified water-treatment partner'],
-    ['/projects', 'Projects & Case Studies', 'Installed systems and project evidence'],
-    ['/gallery', 'Gallery', 'Facilities, plants and spares'],
-    ['/reviews', 'Reviews', 'Google and client company reviews'],
-    ['/locations', 'Service Areas', 'Madhya Pradesh and All Across India']
-  ]},
+  { label: 'About Us', href: '/about-us' },
   { label: 'Products', id: 'productsDropdown', items: [
-    ['/products', 'All Products', 'Searchable catalogue of chemicals and spares'],
-    ['/ro-plant', 'Industrial RO Plant'],
-    ['/chemicals', 'Chemicals'],
-    ['/boiler-chemicals', 'Boiler Chemicals'],
-    ['/cooling-tower-chemicals', 'Cooling Tower Chemicals'],
-    ['/ro-chemicals', 'RO Chemicals'],
+    [null, 'Water-Treatment Chemicals'],
+    ['/products', 'Product Catalogue', 'Searchable list of chemicals, equipment and spares'],
+    ['/chemicals', 'ACL Chemicals Overview'],
+    ['/ro-chemicals', 'ACL Industrial RO Chemicals'],
+    ['/boiler-chemicals', 'ACL Boiler Chemicals'],
+    ['/cooling-tower-chemicals', 'ACL Cooling Tower Chemicals'],
+    ['/products#chem-boiler', 'ACL pH Booster'],
     ['/etp-stp-chemicals', 'ETP & STP Chemicals'],
-    ['/plant-spares', 'Plant Spares'],
+    [null, 'Equipment & Spares'],
+    ['/plant-spares', 'RO Membranes & Plant Spares'],
     ['/ibr-valves', 'IBR Valves'],
-    ['/strainers-kits', 'Strainers & Kits'],
-    ['/boiler-spares', 'Boiler Spares']
+    ['/strainers-kits', 'Strainers & Testing Kits'],
+    ['/products#sensors-meters', 'Sensors & Meters'],
+    ['/boiler-spares', 'Pumps & Boiler Spares']
   ]},
   { label: 'Services', id: 'servicesDropdown', items: [
+    [null, 'Plant Manufacturing'],
+    ['/ro-plant', 'Industrial RO Plants'],
+    ['/etp-plant', 'ETP Plants'],
+    ['/stp-plant', 'STP Plants'],
+    ['/wtp-plant', 'WTP Plants'],
+    ['/dm-plant', 'DM Plants'],
+    ['/softener-plant', 'Industrial Water Softeners'],
+    ['/filtration-systems', 'MGF, ACF & UF Systems'],
+    ['/zld-plant', 'ZLD, Recycling & Reuse'],
+    [null, 'Water-Treatment Services'],
     ['/services', 'All Services', 'Engineering, commissioning and AMC'],
-    ['/etp-plant', 'ETP Plant'],
-    ['/stp-plant', 'STP Plant'],
-    ['/wtp-plant', 'WTP Plant'],
-    ['/dm-plant', 'DM Plant'],
-    ['/softener-plant', 'Water Softener Plant'],
-    ['/filtration-systems', 'Filtration Systems'],
-    ['/zld-plant', 'ZLD Plant'],
     ['/boiler-water-treatment', 'Boiler Water Treatment'],
-    ['/cooling-tower-water-treatment', 'Cooling Tower Water Treatment']
+    ['/cooling-tower-water-treatment', 'Cooling Tower Water Treatment'],
+    ['/services#ro-om', 'RO Operation & Maintenance'],
+    ['/services#chemical-dosing', 'Chemical Dosing & Optimisation'],
+    ['/services#commissioning', 'Plant Commissioning'],
+    ['/services#amc', 'Annual Maintenance Contracts'],
+    ['/services#water-analysis', 'Water Analysis & Troubleshooting'],
+    ['/industries', 'Industries We Serve', 'Rice mills, power, pharma, dairy and more']
   ]},
-  { label: 'Resources', id: 'resourcesDropdown', items: [
+  { label: 'Projects', href: '/projects' },
+  { label: 'Technical Resources', id: 'resourcesDropdown', items: [
     ['/resources', 'Resource Centre', 'Guides, articles and downloads'],
     ['/technical-resources', 'Technical Resources'],
     ['/technical-documents', 'Technical Documents'],
@@ -70,17 +81,26 @@ const NAV = [
     ['/plant-chemical-guide', 'Plant Chemical Guide'],
     ['/plant-care-guide', 'Plant Care Guide'],
     ['/brochure', 'Brochure & Downloads']
-  ]}
+  ]},
+  { label: 'Reviews', href: '/reviews' }
 ];
 
 const esc = (s) => s.replace(/&(?![a-zA-Z]+;|#\d+;|#x[0-9a-fA-F]+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function navMarkup() {
   const groups = NAV.map((g) => {
+    if (g.href) return `<li><a href="${g.href}">${esc(g.label)}</a></li>`;
     const menuId = g.id.replace('Dropdown', 'Menu');
-    const wide = g.items.length > 7 ? ' dd-menu--wide' : '';
-    const items = g.items.map(([href, label, desc]) =>
-      `<li><a href="${href}">${esc(label)}${desc ? `<small>${esc(desc)}</small>` : ''}</a></li>`).join('');
+    const link = ([href, label, desc]) => `<li><a href="${href}">${esc(label)}${desc ? `<small>${esc(desc)}</small>` : ''}</a></li>`;
+    const grouped = g.items.some(([href]) => href === null);
+    const wide = grouped || g.items.length > 9 ? ' dd-menu--wide' : '';
+    let items;
+    if (grouped) {
+      // Each heading starts a column: <li class="dd-col"><span class="dd-head">…</span><ul>…</ul></li>
+      const cols = [];
+      for (const item of g.items) { if (item[0] === null) cols.push({ title: item[1], links: [] }); else cols[cols.length - 1].links.push(item); }
+      items = cols.map((c) => `<li class="dd-col"><span class="dd-head">${esc(c.title)}</span><ul>${c.links.map(link).join('')}</ul></li>`).join('');
+    } else items = g.items.map(link).join('');
     return `<li class="dd" id="${g.id}"><button class="dd-label" type="button" aria-expanded="false" aria-controls="${menuId}">${g.label}${icon.chevron}</button><ul class="dd-menu${wide}" id="${menuId}">${items}</ul></li>`;
   }).join('');
   return `<nav class="nav-menu" id="navMenu" aria-label="Primary navigation"><ul><li><a href="/">Home</a></li>${groups}<li><a href="/contact">Contact</a></li><li class="nav-menu__quote"><a class="btn btn-quote" href="/contact#qf" data-cta-type="quote" data-cta-location="mobile-menu">Request a Quote</a></li></ul></nav>`;
@@ -174,14 +194,16 @@ const FOOTER = `<!-- acl:footer:start -->
 
 // Breadcrumb section for each page (level 2). Pages not listed sit directly under Home.
 const SECTION = {};
-for (const g of NAV) for (const [href] of g.items) SECTION[href] = g;
-const SECTION_HOME = { Products: ['/products', 'Products'], Services: ['/services', 'Services'], Resources: ['/resources', 'Resources'], Company: ['/about-us', 'Company'] };
+for (const g of NAV) if (g.items) for (const [href] of g.items) if (href && !href.includes('#')) SECTION[href] = g;
+const SECTION_HOME = { Products: ['/products', 'Products'], Services: ['/services', 'Services'], 'Technical Resources': ['/resources', 'Technical Resources'], Resources: ['/resources', 'Technical Resources'], Company: ['/about-us', 'Company'], Industries: ['/industries', 'Industries'] };
 const EXTRA = {
   '/ro-technical-guide': 'Resources', '/etp-technical-guide': 'Resources', '/stp-technical-guide': 'Resources', '/boiler-technical-guide': 'Resources',
   '/cooling-tower-technical-guide': 'Resources', '/dm-technical-guide': 'Resources', '/deionization-technical-guide': 'Resources',
   '/filtration-technical-guide': 'Resources', '/softener-technical-guide': 'Resources', '/zld-technical-guide': 'Resources',
   '/engineering-article-boiler-blowdown': 'Resources', '/engineering-article-cooling-cycles': 'Resources',
   '/engineering-article-ro-troubleshooting': 'Resources', '/engineering-article-temperature-conductivity': 'Resources',
+  '/rice-mill-water-treatment': 'Industries', '/power-plant-water-treatment': 'Industries', '/pharmaceutical-water-treatment': 'Industries', '/dairy-food-water-treatment': 'Industries', '/textile-water-treatment': 'Industries', '/chemical-industry-water-treatment': 'Industries', '/hotel-commercial-water-treatment': 'Industries', '/petrochemical-water-treatment': 'Industries', '/manufacturing-industry-water-treatment': 'Industries',
+  '/gallery': 'Company', '/locations': 'Company', '/industries': 'Services',
   '/bhopal-water-treatment': 'Company', '/indore-water-treatment': 'Company', '/jabalpur-water-treatment': 'Company', '/raisen-water-treatment': 'Company'
 };
 
@@ -233,6 +255,9 @@ for (const file of files) {
   if (html.includes('<!-- acl:footer:start -->')) html = html.replace(/<!-- acl:footer:start -->[\s\S]*?<!-- acl:footer:end -->/, FOOTER);
   else if (/<footer\b/.test(html)) html = html.replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/, FOOTER);
   else html = html.replace('</main>', '</main>\n' + FOOTER);
+
+  // 3b. Shared technical enquiry form.
+  html = html.replace(/<!-- acl:enquiry-form:start -->[\s\S]*?<!-- acl:enquiry-form:end -->/g, ENQUIRY_FORM);
 
   // 4. Main landmark target for the skip link.
   html = html.replace(/<main\b(?![^>]*\bid=)([^>]*)>/, '<main id="main"$1>');

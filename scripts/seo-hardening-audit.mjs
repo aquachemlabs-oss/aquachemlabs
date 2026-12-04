@@ -49,7 +49,7 @@ if(!sitemap.includes('<lastmod>2026-10-19</lastmod>')) fail.push('sitemap lastmo
 
 const inbound=new Map(htmlFiles.map(f=>[f,0]));
 for(const f of htmlFiles){const h=read(f);for(const m of h.matchAll(/href=["']([^"'#]+)(?:#[^"']*)?["']/gi)){const x=m[1];if(x.startsWith('/')){const target=x==='/'?'index.html':x.slice(1).replace(/\/$/,'')+'.html';if(inbound.has(target)) inbound.set(target,inbound.get(target)+1);}}}
-const orphans=[...inbound].filter(([f,n])=>n===0&&f!=='index.html'&&!['privacy-policy.html','terms.html','image-credits.html'].includes(f)).map(([f])=>f);
+const orphans=[...inbound].filter(([f,n])=>n===0&&f!=='index.html'&&!['privacy-policy.html','terms.html','image-credits.html','thank-you.html'].includes(f)).map(([f])=>f);
 if(orphans.length) fail.push('orphan public pages: '+orphans.join(', ')); else pass.push('no orphan public HTML pages');
 console.log('SEO hardening audit');
 pass.forEach(x=>console.log('PASS: '+x)); fail.forEach(x=>console.error('FAIL: '+x));

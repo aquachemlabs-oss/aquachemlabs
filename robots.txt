@@ -6,6 +6,7 @@ Allow: /*.css$
 Allow: /*.js$
 Disallow: /review-admin
 Disallow: /review-admin.html
+Disallow: /thank-you
 Disallow: /_functions
 Disallow: /api/
 Disallow: /netlify/functions/
@@ -52,9 +53,20 @@ Allow: /bhopal-water-treatment
 Allow: /indore-water-treatment
 Allow: /jabalpur-water-treatment
 Allow: /raisen-water-treatment
+Allow: /industries
+Allow: /rice-mill-water-treatment
+Allow: /power-plant-water-treatment
+Allow: /pharmaceutical-water-treatment
+Allow: /dairy-food-water-treatment
+Allow: /textile-water-treatment
+Allow: /chemical-industry-water-treatment
+Allow: /hotel-commercial-water-treatment
+Allow: /petrochemical-water-treatment
+Allow: /manufacturing-industry-water-treatment
 
 Disallow: /review-admin
 Disallow: /review-admin.html
+Disallow: /thank-you
 Disallow: /_functions
 Disallow: /api/
 Disallow: /netlify/functions/
